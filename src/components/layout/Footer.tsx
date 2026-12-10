@@ -20,9 +20,9 @@ export function Footer() {
         </div>
         <nav className="md:col-span-3 md:col-start-7" aria-label={d.landing.footerProduct}>
           <p className="mb-2 text-sm font-bold">{d.landing.footerProduct}</p>
-          <a className={col} href="/#how">{d.nav.how}</a>
-          <a className={col} href="/#sectors">{d.nav.sectors}</a>
-          <a className={col} href="/#benefits">{d.nav.benefits}</a>
+          <Link className={col} href="/#how">{d.nav.how}</Link>
+          <Link className={col} href="/#sectors">{d.nav.sectors}</Link>
+          <Link className={col} href="/#benefits">{d.nav.benefits}</Link>
         </nav>
         <nav className="md:col-span-3" aria-label={d.landing.footerAccount}>
           <p className="mb-2 text-sm font-bold">{d.landing.footerAccount}</p>

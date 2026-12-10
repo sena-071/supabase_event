@@ -37,14 +37,12 @@ export default function CustomerHome() {
       <PageHead title={`${d.home.hello}${name ? `, ${name}` : ""}`} lead={d.home.lead} />
 
       {/* Active tickets come first. */}
-      {(mine.loading || active.length > 0) && (
+      {!mine.loading && active.length > 0 && (
         <section aria-labelledby="active-h" className="mb-12">
           <h2 id="active-h" className="mb-4 text-sm font-bold text-muted">
             {active.length > 1 ? d.home.activeMany : d.home.active}
           </h2>
-          {mine.loading ? (
-            <Skeleton className="h-56 max-w-[25rem]" />
-          ) : (
+          {(
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {active.map((t) => (
                 <Link key={t.id} href={`/app/tickets/${t.id}`} className="block rounded-xl transition-transform duration-300 ease-[var(--ease-out)] hover:-translate-y-0.5" aria-label={`${d.home.openTicket} ${t.number}`}>

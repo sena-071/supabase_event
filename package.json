@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint ."
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
@@ -21,8 +22,10 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.1",
     "postcss": "^8.5.34",
     "tailwindcss": "^4.3.5",
-    "typescript": "^7.0.2"
+    "typescript": "~6.0.3"
   }
 }

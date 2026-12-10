@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import type { Ticket } from "@/lib/api";
 
 /**
@@ -27,14 +27,23 @@ export function useTurnAlert(ticket: Ticket | undefined, onTurn: (t: Ticket) => 
   }, [ticket, onTurn, notify]);
 }
 
+const permListeners = new Set<() => void>();
+const readPerm = (): NotificationPermission | "unsupported" =>
+  typeof Notification === "undefined" ? "unsupported" : Notification.permission;
+
 export function useNotificationPermission() {
-  const [perm, setPerm] = useState<NotificationPermission | "unsupported">("default");
-  useEffect(() => {
-    setPerm(typeof Notification === "undefined" ? "unsupported" : Notification.permission);
-  }, []);
-  const request = async () => {
+  const perm = useSyncExternalStore(
+    (cb) => {
+      permListeners.add(cb);
+      return () => permListeners.delete(cb);
+    },
+    readPerm,
+    () => "default" as const,
+  );
+  const request = useCallback(async () => {
     if (typeof Notification === "undefined") return;
-    setPerm(await Notification.requestPermission());
-  };
+    await Notification.requestPermission();
+    permListeners.forEach((l) => l());
+  }, []);
   return { perm, request };
 }

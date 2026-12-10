@@ -11,17 +11,17 @@ import { getApi } from "@/lib/api";
  * links; authorization is always enforced by the RPCs (PT403).
  */
 export function useOperatorHint(userId: string | null | undefined) {
-  const [isOperator, setIsOperator] = useState(false);
+  const [hint, setHint] = useState<{ user: string; isOperator: boolean } | null>(null);
   useEffect(() => {
-    if (!userId) return setIsOperator(false);
+    if (!userId) return;
     let alive = true;
     getApi()
       .listTickets()
-      .then((ts) => alive && setIsOperator(ts.some((t) => t.user_id !== userId)))
-      .catch(() => alive && setIsOperator(false));
+      .then((ts) => alive && setHint({ user: userId, isOperator: ts.some((t) => t.user_id !== userId) }))
+      .catch(() => alive && setHint({ user: userId, isOperator: false }));
     return () => {
       alive = false;
     };
   }, [userId]);
-  return isOperator;
+  return !!userId && hint?.user === userId && hint.isOperator;
 }

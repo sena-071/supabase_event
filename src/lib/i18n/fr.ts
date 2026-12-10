@@ -23,6 +23,7 @@ const fr = {
     skip: "Aller au contenu",
   },
   demo: {
+    short: "Mode démo",
     banner: "Mode démo : données locales à ce navigateur, aucun serveur connecté.",
     accounts: "Comptes démo",
     customer: "Client",

@@ -12,18 +12,20 @@ interface LiveOptions<T> {
 
 /**
  * Contract pattern (Realtime section): subscribe, and once the channel reports
- * SUBSCRIBED read the current rows and reconcile by id; refresh again after a
+ * SUBSCRIBED read the current rows and reconcile by id; read again after every
  * reconnection. Events update rows by id from payload.new.
  */
 function useLiveRows<T extends { id: string }>({ enabled, fetch, subscribe, key }: LiveOptions<T>) {
   const [rows, setRows] = useState<T[]>([]);
-  const [loading, setLoading] = useState(enabled);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [state, setState] = useState<ChannelState>("connecting");
   const fetchRef = useRef(fetch);
-  fetchRef.current = fetch;
   const subRef = useRef(subscribe);
-  subRef.current = subscribe;
+  useEffect(() => {
+    fetchRef.current = fetch;
+    subRef.current = subscribe;
+  });
 
   const reload = useCallback(async () => {
     try {
@@ -33,18 +35,15 @@ function useLiveRows<T extends { id: string }>({ enabled, fetch, subscribe, key 
     } catch (e) {
       setError(toApiError(e));
     } finally {
-      setLoading(false);
+      setLoadedKey(key);
     }
-  }, []);
+  }, [key]);
 
   useEffect(() => {
-    if (!enabled) {
-      setRows([]);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    void reload();
+    if (!enabled) return;
+    let alive = true;
+    const load = () => alive && void reload();
+    queueMicrotask(load);
     const unsub = subRef.current(
       (row) =>
         setRows((prev) => {
@@ -56,22 +55,28 @@ function useLiveRows<T extends { id: string }>({ enabled, fetch, subscribe, key 
         }),
       (s) => {
         setState(s);
-        // Read after SUBSCRIBED (first join and every reconnection) and reconcile.
-        if (s === "live") void reload();
+        if (s === "live") load(); // after SUBSCRIBED and every reconnection
       },
     );
-    const onOnline = () => void reload();
-    window.addEventListener("online", onOnline);
-    const onVisible = () => document.visibilityState === "visible" && void reload();
+    const onVisible = () => document.visibilityState === "visible" && load();
+    window.addEventListener("online", load);
     document.addEventListener("visibilitychange", onVisible);
     return () => {
+      alive = false;
       unsub();
-      window.removeEventListener("online", onOnline);
+      window.removeEventListener("online", load);
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, [enabled, key, reload]);
 
-  return { rows, setRows, loading, error, state, reload };
+  return {
+    rows: enabled ? rows : [],
+    setRows,
+    loading: enabled && loadedKey !== key,
+    error: enabled ? error : null,
+    state,
+    reload,
+  };
 }
 
 export function useQueues() {

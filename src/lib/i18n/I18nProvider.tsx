@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import ar from "./ar";
 import fr, { type Dict } from "./fr";
 
@@ -21,17 +21,28 @@ interface I18n {
 
 const Ctx = createContext<I18n | null>(null);
 
-export function I18nProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>("fr");
+/*
+ * Language store. The head script sets <html lang> before paint; the server
+ * snapshot is "fr" so hydration matches, then React switches to the saved
+ * language without a mismatch.
+ */
+const langListeners = new Set<() => void>();
+let currentLang: Lang | null = null;
+const readLang = (): Lang => {
+  if (currentLang === null) currentLang = document.documentElement.lang === "ar" ? "ar" : "fr";
+  return currentLang;
+};
+const subscribeLang = (cb: () => void) => {
+  langListeners.add(cb);
+  return () => langListeners.delete(cb);
+};
 
-  // The inline head script already applied the saved language to <html>; adopt it.
-  useEffect(() => {
-    const l = document.documentElement.lang === "ar" ? "ar" : "fr";
-    setLangState(l);
-  }, []);
+export function I18nProvider({ children }: { children: ReactNode }) {
+  const lang = useSyncExternalStore(subscribeLang, readLang, () => "fr" as Lang);
 
   const setLang = useCallback((l: Lang) => {
-    setLangState(l);
+    currentLang = l;
+    langListeners.forEach((fn) => fn());
     try {
       localStorage.setItem(LANG_KEY, l);
     } catch {
